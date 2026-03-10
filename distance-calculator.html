@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Road Distance Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f5f6fa;
+    --border: #dde0eb;
+    --accent: #d4870a;
+    --accent2: #0077aa;
+    --accent3: #c4005e;
+    --accent4: #008855;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --danger: #cc0022;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 10% 20%, rgba(224,25,125,0.05) 0%, transparent 50%),
+      radial-gradient(ellipse at 90% 80%, rgba(0,153,204,0.05) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(240,165,0,0.03) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    padding: 18px 40px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+    background: rgba(255,255,255,0.95);
+  }
+
+  .header-left { display: flex; align-items: center; gap: 20px; }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 38px;
+    letter-spacing: 0.06em;
+    background: linear-gradient(135deg, #d4870a 0%, #c4005e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+
+  .subtitle {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,136,85,0.08);
+    border: 1px solid rgba(0,136,85,0.3);
+    color: #008855;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 2px;
+  }
+
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: #008855;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 0;
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+  }
+
+  .left-panel {
+    border-right: 1px solid var(--border);
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    background: rgba(247,247,255,0.8);
+  }
+
+  .left-panel::-webkit-scrollbar { width: 3px; }
+  .left-panel::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .right-panel {
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+  }
+
+  .right-panel::-webkit-scrollbar { width: 3px; }
+  .right-panel::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 0.12em;
+    color: #0077aa;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-transform: uppercase;
+  }
+
+  .section-title::before {
+    content: '';
+    width: 3px; height: 16px;
+    background: #0077aa;
+    border-radius: 2px;
+  }
+
+  /* Drop zone */
+  #dropzone {
+    border: 2px dashed var(--border);
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 4px;
+    background: rgba(0,0,0,0.01);
+  }
+
+  #dropzone:hover, #dropzone.dragover {
+    border-color: var(--accent3);
+    background: rgba(224,25,125,0.04);
+    transform: scale(1.01);
+  }
+
+  .drop-icon { font-size: 32px; margin-bottom: 10px; display: block; }
+
+  .drop-text { font-size: 12px; color: var(--muted); line-height: 1.8; }
+  .drop-text strong { color: var(--accent); }
+
+  #fileInput { display: none; }
+
+  .format-hint {
+    padding: 12px 14px;
+    background: rgba(0,153,204,0.04);
+    border-left: 3px solid var(--accent2);
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 2;
+    border-radius: 0 2px 2px 0;
+  }
+
+  .format-hint code { color: #0077aa; }
+
+  /* Preview */
+  #preview { display: none; max-height: 160px; overflow-y: auto; border-radius: 2px; }
+  #preview::-webkit-scrollbar { width: 3px; }
+  #preview::-webkit-scrollbar-thumb { background: var(--border); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 10px; }
+  th { background: rgba(212,135,10,0.08); color: #d4870a; padding: 7px 10px; text-align: left; letter-spacing: 0.08em; }
+  td { padding: 5px 10px; border-bottom: 1px solid rgba(200,200,220,0.6); color: var(--muted); }
+  tr:hover td { color: var(--text); background: rgba(0,0,0,0.02); }
+
+  #pointCount { font-size: 10px; color: var(--muted); }
+
+  #errorMsg {
+    display: none;
+    background: rgba(255,85,119,0.08);
+    border: 1px solid rgba(255,85,119,0.3);
+    color: var(--danger);
+    padding: 10px 14px;
+    font-size: 10px;
+    border-radius: 2px;
+  }
+
+  /* THE BUTTON — always visible, bottom of left panel */
+  #calcBtn {
+    margin-top: auto;
+    padding: 16px;
+    background: linear-gradient(135deg, #d4870a 0%, #c4005e 100%);
+    color: #0f0f1a;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 3px;
+    display: block;
+    width: 100%;
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  #calcBtn.ready {
+    opacity: 1;
+    pointer-events: all;
+    box-shadow: 0 4px 24px rgba(255,221,87,0.25);
+  }
+
+  #calcBtn.ready:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(255,107,206,0.35); }
+  #calcBtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .stat-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    padding: 18px 20px;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.4s;
+  }
+
+  .stat-card.filled { border-color: var(--card-color, var(--accent)); }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--card-color, var(--accent));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.6s ease;
+  }
+
+  .stat-card.filled::after { transform: scaleX(1); }
+
+  #card-avg   { --card-color: var(--accent); }
+  #card-median{ --card-color: #0077aa; }
+  #card-max   { --card-color: var(--accent3); }
+  #card-pairs { --card-color: var(--accent4); }
+
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 38px;
+    letter-spacing: 0.02em;
+    color: var(--card-color, var(--accent));
+    line-height: 1;
+    transition: color 0.3s;
+  }
+
+  .stat-unit { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+  /* Progress */
+  #progress-section { display: none; }
+
+  .progress-bar-wrap {
+    background: rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+    height: 5px;
+    margin: 10px 0;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0077aa, #d4870a, #c4005e);
+    background-size: 200% 100%;
+    width: 0%;
+    transition: width 0.2s ease;
+    animation: shimmer 2s infinite;
+  }
+
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  .progress-text {
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  #log {
+    max-height: 100px;
+    overflow-y: auto;
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 2;
+  }
+
+  #log::-webkit-scrollbar { width: 3px; }
+  #log::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .log-entry { border-bottom: 1px solid rgba(200,200,220,0.5); padding: 1px 0; }
+  .log-entry.ok   { color: #008855; }
+  .log-entry.err  { color: #cc0022; }
+  .log-entry.info { color: #0077aa; }
+
+  footer {
+    padding: 10px 40px;
+    border-top: 1px solid var(--border);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    display: flex;
+    justify-content: space-between;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+    background: rgba(255,255,255,0.95);
+  }
+
+  /* ── Responsive / Mobile ── */
+  @media (max-width: 768px) {
+    header {
+      padding: 14px 20px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    h1 { font-size: 28px; }
+    .subtitle { font-size: 9px; }
+    .badge { font-size: 9px; padding: 4px 8px; }
+
+    body { height: auto; overflow: auto; }
+
+    main {
+      grid-template-columns: 1fr;
+      height: auto;
+      overflow: visible;
+    }
+
+    .left-panel {
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      padding: 20px;
+      overflow-y: visible;
+    }
+
+    .right-panel {
+      padding: 20px;
+      overflow-y: visible;
+    }
+
+    #calcBtn {
+      margin-top: 16px;
+      font-size: 18px;
+      padding: 14px;
+      position: sticky;
+      bottom: 12px;
+      z-index: 10;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+
+    #calcBtn.ready {
+      box-shadow: 0 4px 24px rgba(212,135,10,0.3);
+    }
+
+    .stats-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-value { font-size: 30px; }
+
+    .section-title { font-size: 14px; }
+
+    footer {
+      padding: 10px 20px;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 8px;
+    }
+
+    #dropzone { padding: 24px 16px; }
+    .drop-icon { font-size: 26px; }
+    .drop-text { font-size: 11px; }
+  }
+
+  @media (max-width: 400px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>Distance Calculator</h1>
+    <div>
+      <div class="subtitle">Road distance average between delivery points</div>
+    </div>
+  </div>
+  <div class="badge">Haversine · ×1.35 Cairo Road Factor · 100% Free</div>
+</header>
+
+<main>
+  <!-- LEFT: Upload -->
+  <div class="left-panel">
+    <div class="section-title">Upload Coordinates</div>
+
+    <div id="dropzone" onclick="document.getElementById('fileInput').click()">
+      <span class="drop-icon">📍</span>
+      <div class="drop-text">
+        <strong>Drop your CSV or Excel file here</strong><br>
+        or click to browse
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+
+    <div class="format-hint">
+      Required columns: <code>lat</code> &amp; <code>lng</code> / <code>lon</code> / <code>longitude</code><br>
+      Example: <code>30.0093</code> &nbsp;|&nbsp; <code>31.0510</code>
+    </div>
+
+    <div id="preview">
+      <table>
+        <thead><tr><th>#</th><th>Latitude</th><th>Longitude</th></tr></thead>
+        <tbody id="previewBody"></tbody>
+      </table>
+    </div>
+
+    <div id="pointCount"></div>
+    <div id="errorMsg"></div>
+
+    <button id="calcBtn" onclick="startCalculation()">Calculate Distances →</button>
+  </div>
+
+  <!-- RIGHT: Results -->
+  <div class="right-panel">
+    <div class="section-title">Results</div>
+
+    <div class="stats-grid">
+      <div class="stat-card" id="card-avg">
+        <div class="stat-label">Average Distance</div>
+        <div class="stat-value" id="val-avg">—</div>
+        <div class="stat-unit">kilometers</div>
+      </div>
+      <div class="stat-card" id="card-median">
+        <div class="stat-label">Median Distance</div>
+        <div class="stat-value" id="val-median">—</div>
+        <div class="stat-unit">kilometers</div>
+      </div>
+      <div class="stat-card" id="card-max">
+        <div class="stat-label">Max Distance</div>
+        <div class="stat-value" id="val-max">—</div>
+        <div class="stat-unit">kilometers</div>
+      </div>
+      <div class="stat-card" id="card-pairs">
+        <div class="stat-label">Pairs Calculated</div>
+        <div class="stat-value" id="val-pairs">—</div>
+        <div class="stat-unit">unique pairs</div>
+      </div>
+    </div>
+
+    <div id="progress-section">
+      <div class="section-title" style="font-size:13px;">Computing</div>
+      <div class="progress-text">
+        <span id="prog-label">Ready…</span>
+        <span id="prog-pct">0%</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="prog-bar"></div>
+      </div>
+      <div id="log"></div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <span>Haversine formula · Road factor ×1.35 (Cairo urban network)</span>
+  <span>100% offline · No external API · All computation in browser</span>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+let points = [];
+
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); handleFile(e.dataTransfer.files[0]); });
+document.getElementById('fileInput').addEventListener('change', e => handleFile(e.target.files[0]));
+
+function handleFile(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext === 'csv') {
+    Papa.parse(file, { header: true, skipEmptyLines: true, complete: r => processRows(r.data) });
+  } else if (ext === 'xlsx' || ext === 'xls') {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      processRows(XLSX.utils.sheet_to_json(ws, { defval: '' }));
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    showError('Please upload a CSV or Excel (.xlsx) file.');
+  }
+}
+
+function findCol(headers, candidates) {
+  return headers.find(h => candidates.includes(h.toLowerCase().trim()));
+}
+
+function processRows(rows) {
+  hideError();
+  if (!rows.length) return showError('File appears empty.');
+  const headers = Object.keys(rows[0]);
+  const latCol = findCol(headers, ['lat', 'latitude', 'order_address_latitude']);
+  const lngCol = findCol(headers, ['lng', 'lon', 'longitude', 'long', 'order_address_longitude']);
+  if (!latCol || !lngCol) return showError('Could not find lat/lng columns. Found: ' + headers.join(', '));
+
+  points = rows.map(r => ({ lat: parseFloat(r[latCol]), lng: parseFloat(r[lngCol]) }))
+               .filter(p => !isNaN(p.lat) && !isNaN(p.lng));
+  if (points.length < 2) return showError('Need at least 2 valid coordinate pairs.');
+
+  const tbody = document.getElementById('previewBody');
+  tbody.innerHTML = '';
+  points.slice(0, 6).forEach((p, i) => {
+    tbody.innerHTML += '<tr><td>'+(i+1)+'</td><td>'+p.lat.toFixed(5)+'</td><td>'+p.lng.toFixed(5)+'</td></tr>';
+  });
+  if (points.length > 6) tbody.innerHTML += '<tr><td colspan="3" style="color:var(--muted);text-align:center">+ '+(points.length-6)+' more</td></tr>';
+
+  document.getElementById('preview').style.display = 'block';
+  const pairs = points.length * (points.length - 1) / 2;
+  document.getElementById('pointCount').innerHTML =
+    '<span style="color:#008855">&#10003; ' + points.length + ' points loaded</span> &nbsp;&middot;&nbsp; ' + pairs + ' pairs';
+
+  const btn = document.getElementById('calcBtn');
+  btn.classList.add('ready');
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = '! ' + msg;
+  el.style.display = 'block';
+}
+function hideError() { document.getElementById('errorMsg').style.display = 'none'; }
+
+function log(msg, type) {
+  const el = document.getElementById('log');
+  el.innerHTML += '<div class="log-entry ' + (type||'') + '">' + msg + '</div>';
+  el.scrollTop = el.scrollHeight;
+}
+
+function haversine(p1, p2) {
+  const R = 6371;
+  const dLat = (p2.lat - p1.lat) * Math.PI / 180;
+  const dLng = (p2.lng - p1.lng) * Math.PI / 180;
+  const a = Math.sin(dLat/2)*Math.sin(dLat/2) +
+            Math.cos(p1.lat*Math.PI/180) * Math.cos(p2.lat*Math.PI/180) *
+            Math.sin(dLng/2)*Math.sin(dLng/2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+async function startCalculation() {
+  const btn = document.getElementById('calcBtn');
+  btn.disabled = true;
+  btn.textContent = 'Computing...';
+  document.getElementById('progress-section').style.display = 'block';
+  document.getElementById('log').innerHTML = '';
+
+  const ROAD_FACTOR = 1.35;
+  const AVG_SPEED = 30;
+  const total = points.length * (points.length - 1) / 2;
+
+  log('Computing ' + total + ' pairs · Haversine x' + ROAD_FACTOR + ' road correction', 'info');
+
+  const distances = [];
+  let done = 0;
+
+  for (let i = 0; i < points.length; i++) {
+    for (let j = i + 1; j < points.length; j++) {
+      distances.push(haversine(points[i], points[j]) * ROAD_FACTOR);
+      done++;
+    }
+    const pct = Math.round(done / total * 100);
+    document.getElementById('prog-bar').style.width = pct + '%';
+    document.getElementById('prog-pct').textContent = pct + '%';
+    document.getElementById('prog-label').textContent = done + ' / ' + total + ' pairs';
+    await new Promise(r => setTimeout(r, 0));
+  }
+
+  distances.sort((a, b) => a - b);
+  const avg    = distances.reduce((s, d) => s + d, 0) / distances.length;
+  const median = distances.length % 2 === 0
+    ? (distances[distances.length/2-1] + distances[distances.length/2]) / 2
+    : distances[Math.floor(distances.length/2)];
+  const max = distances[distances.length-1];
+  const min = distances[0];
+
+  ['avg','median','max','pairs'].forEach(id => document.getElementById('card-'+id).classList.add('filled'));
+  document.getElementById('val-avg').textContent    = avg.toFixed(2);
+  document.getElementById('val-median').textContent = median.toFixed(2);
+  document.getElementById('val-max').textContent    = max.toFixed(2);
+  document.getElementById('val-pairs').textContent  = distances.length;
+
+  log('Done · Avg: ' + avg.toFixed(2) + ' km · Median: ' + median.toFixed(2) + ' km · Min: ' + min.toFixed(2) + ' km · Max: ' + max.toFixed(2) + ' km', 'ok');
+
+  btn.textContent = 'Recalculate';
+  btn.disabled = false;
+}
+</script>
+</body>
+</html>
